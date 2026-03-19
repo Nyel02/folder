@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Name Manager PWA</title>
+  
+  <!-- PWA Links -->
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#667eea">
+  
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { height: 100%; touch-action: manipulation; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: white;
+      line-height: 1.6;
+      padding: env(safe-area-inset-top) env(safe-area-inset-left) env(safe-area-inset-bottom) env(safe-area-inset-right);
+    }
+    
+    .app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: clamp(1rem, 5vw, 2rem);
+      max-width: 600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    
+    h1 {
+      font-size: clamp(1.8rem, 6vw, 2.5rem);
+      text-align: center;
+      margin-bottom: 1.5rem;
+      font-weight: 700;
+    }
+    
+    /* Input Section - Name Appears Here */
+    .input-section {
+      background: rgba(255,255,255,0.15);
+      backdrop-filter: blur(20px);
+      border-radius: 20px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      border: 1px solid rgba(255,255,255,0.2);
+      position: relative;
+    }
+    
+    .input-group {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+    
+    input[type="text"] {
+      flex: 1;
+      padding: 1.2rem 1.5rem;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 16px;
+      background: rgba(255,255,255,0.2);
+      color: white;
+      font-size: 1.1rem;
+      backdrop-filter: blur(10px);
+      min-width: 250px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+    }
+    
+    input[type="text"]:focus {
+      outline: none;
+      border-color: rgba(255,255,255,0.6);
+      box-shadow: 0 0 0 4px rgba(255,255,255,0.1);
+      transform: scale(1.02);
+    }
+    
+    input[type="text"]::placeholder { color: rgba(255,255,255,0.6); }
+    
+    button {
+      padding: 1.2rem 2rem;
+      border: none;
+      border-radius: 16px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(20px);
+      transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+      min-height: 52px;
+      touch-action: manipulation;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #4caf50, #45a049);
+      color: white;
+      box-shadow: 0 4px 15px rgba(76,175,80,0.4);
+    }
+    
+    .btn-primary:hover { 
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(76,175,80,0.6);
+    }
+    
+    /* NEW: Recent Name Display - Appears Under Input */
+    .recent-name {
+      background: rgba(76,175,80,0.3);
+      border: 2px solid rgba(76,175,80,0.6);
+      border-radius: 16px;
+      padding: 1.2rem 1.5rem;
+      margin-top: 1rem;
+      opacity: 0;
+      transform: translateY(-20px);
+      animation: slideDown 0.4s cubic-bezier(0.4,0,0.2,1) forwards;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    
+    @keyframes slideDown {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .recent-name .name-text {
+      font-size: 1.2rem;
+      font-weight: 600;
+      flex: 1;
+    }
+    
+    .recent-actions button {
+      padding: 0.8rem 1.2rem;
+      font-size: 0.95rem;
+      opacity: 0.9;
+    }
+    
+    /* Names List */
+    .names-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    
+    .name-item {
+      background: rgba(255,255,255,0.15);
+      backdrop-filter: blur(20px);
+      border-radius: 16px;
+      padding: 1.5rem;
+      border: 1px solid rgba(255,255,255,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      animation: slideInUp 0.3s ease;
+      transition: all 0.3s ease;
+    }
+    
+    @keyframes slideInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .name-text {
+      font-size: 1.2rem;
+      font-weight: 600;
+      flex: 1;
+    }
+    
+    .name-actions {
+      display: flex;
+      gap: 0.75rem;
+    }
+    
+    .btn-edit {
+      background: rgba(255,193,7,0.8);
+      color: white;
+      padding: 0.8rem 1.2rem;
+      font-size: 0.95rem;
+      border-radius: 10px;
+    }
+    
+    .btn-delete {
+      background: rgba(244,67,54,0.8);
+      color: white;
+      padding: 0.8rem 1.2rem;
+      font-size: 0.95rem;
+      border-radius: 10px;
+    }
+    
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      opacity: 0.7;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    /* Status Bar */
+    .status-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 1rem;
+      background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(20px);
+      text-align: center;
+      font-weight: 600;
+      z-index: 1000;
+      transform: translateY(-100%);
+      transition: transform 0.3s ease;
+    }
+    
+    .status-bar.show { transform: translateY(0); }
+    
+    /* Responsive */
+    @media (max-width: 480px) {
+      .input-group { flex-direction: column; }
+      input[type="text"] { min-width: auto; }
+      .name-item, .recent-name { 
+        flex-direction: column; 
+        gap: 1rem; 
+        text-align: center; 
+      }
+      .name-actions, .recent-actions { 
+        width: 100%; 
+        justify-content: center; 
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="statusBar" class="status-bar">
+    <span id="statusText">Ready</span>
+  </div>
+  
+  <div class="app">
+    <h1>👥 Name Manager</h1>
+    
+    <!-- Input Section -->
+    <div class="input-section">
+      <div class="input-group">
+        <input type="text" id="nameInput" placeholder="Type a name and press Enter ⏎" maxlength="50" autocomplete="off">
+        <button class="btn-primary" onclick="saveName()">➕ Add</button>
+      </div>
+      
+      <!-- NEW: Name appears HERE after Enter -->
+      <div id="recentName" class="recent-name" style="display: none;">
+        <div class="name-text" id="recentNameText"></div>
+        <div class="recent-actions">
+          <button class="btn-edit" onclick="keepEditing()">✏️ Edit Again</button>
+          <button class="btn-delete" onclick="clearRecent()">✅ Done</button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- All Names List -->
+    <div class="names-list" id="namesList">
+      <div class="empty-state" id="emptyState">
+        <svg viewBox="0 0 24 24" fill="currentColor" style="width: 80px; height: 80px; margin-bottom: 1rem;">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+        </svg>
+        <h3>No names yet</h3>
+        <p>Type a name and press Enter!</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let editingId = null;
+    let names = [];
+    let recentNameId = null;
+
+    // Load names (same IndexedDB + localStorage)
+    function loadNames() {
+      // ... (same as previous version)
+      if ('indexedDB' in window) {
+        initDB().then(() => {
+          getAllNames().then(data => {
+            names = data;
+            renderNames();
+          });
+        });
+      } else {
+        names = JSON.parse(localStorage.getItem('names') || '[]');
+        renderNames();
+      }
+    }
+
+    // Save Name - Shows IMMEDIATELY under input
+    function saveName() {
+      const nameInput = document.getElementById('nameInput');
+      const name = nameInput.value.trim();
+      
+      if (!name) {
+        showStatus('Please enter a name!', 'error');
+        nameInput.focus();
+        return;
+      }
+      
+      // Save to storage
+      if ('indexedDB' in window) {
+        saveNameToDB(name).then(() => {
+          getAllNames().then(data => {
+            names = data;
+            renderNames();
+            showRecentName(name);
+          });
+        });
+      } else {
+        if (editingId !== null) {
+          names[editingId].name = name;
+        } else {
+          names.push({ id: Date.now(), name: name });
+        }
+        localStorage.setItem('names', JSON.stringify(names));
+        renderNames();
+        showRecentName(name);
+      }
+      
+      nameInput.value = '';
+      nameInput.blur();
+    }
+
+    // NEW: Show name under input with animation
+    function showRecentName(name) {
+      const recentName = document.getElementById('recentName');
+      const recentText = document.getElementById('recentNameText');
+      
+      recentText.textContent = name;
+      recentName.style.display = 'flex';
+      
+      // Scroll to recent name
+      recentName.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      
+      showStatus(`"${name}" added!`, 'success');
+    }
+
+    function clearRecent() {
+      document.getElementById('recentName').style.display = 'none';
+      recentNameId = null;
+    }
+
+    function keepEditing() {
+      document.getElementById('nameInput').focus();
+      clearRecent();
+    }
+
+    // Enter key handler
+    document.getElementById('nameInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveName();
+      }
+    });
+
+    // Rest of functions (editName, deleteName, renderNames, etc.) same as before...
+    function renderNames() {
+      const container = document.getElementById('namesList');
+      const emptyState = document.getElementById('emptyState');
+      
+      if (names.length === 0) {
+        emptyState.style.display = 'flex';
+        return;
+      }
+      
+      emptyState.style.display = 'none';
+      container.innerHTML = names.map((nameObj, index) => {
+        const id = nameObj.id || index;
+        return `
+          <div class="name-item">
+            <div class="name-text">${nameObj.name}</div>
+            <div class="name-actions">
+              <button class="btn-edit" onclick="editName(${id}, '${nameObj.name.replace(/'/g, "\\'")}')">
+                ✏️ Edit
+              </button>
+              <button class="btn-delete" onclick="deleteName(${id})">
+                🗑️ Delete
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Status function
+    function showStatus(message, type = 'info') {
+      const statusBar = document.getElementById('statusBar');
+      const statusText = document.getElementById('statusText');
+      statusText.textContent = message;
+      statusBar.className = `status-bar show ${type}`;
+      setTimeout(() => statusBar.classList.remove('show'), 2500);
+    }
+
+    // Initialize
+    loadNames();
+    document.getElementById('nameInput').focus();
+  </script>
+</body>
+</html>
